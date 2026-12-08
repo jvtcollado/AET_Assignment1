@@ -174,6 +174,7 @@ class AeroEngine:
 
 
 # Test
+"""
 a = AeroEngine(0.9, 0.22631e5, 216, 0.36, 110, 'Dry')
 a.inlet()
 a.fan(3,0.85)
@@ -225,3 +226,4 @@ print(f"Wet jet efficiency = {b.eta_jet:.3f}")
 print(f"Wet thermal efficiency = {b.eta_th:.3f}")
 print(f"Wet propulsive efficiency = {b.eta_prop:.3f}")
 print(f"Wet total efficiency = {b.eta_tot:.3f}")
+"""
