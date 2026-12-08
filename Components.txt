@@ -1,0 +1,21 @@
+Component Station_Number Temperature Pressure
+
+Freestream      0         Total       Total
+COMP 0-->2
+Inlet           2         Total       Total     
+COMP 2-->21 
+Fan_LPC         21        Total       Total 
+COMP 21-->3
+HPC             3         Total       Total
+ISOBAR 3-->4
+CC              4         Total       Total
+EXP 4-->45
+HPT             45        Total       Total 
+EXP 45-->5
+LPT             5         Total       Total
+EXP 5-->6
+Mixer           6         Total       Total
+ISOBAR 6-->7
+AB              7         Total       Total
+EXP 7-->8
+Nozzle          8         Static      Static
