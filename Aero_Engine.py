@@ -79,6 +79,8 @@ class AeroEngine:
         self.m4 = self.mc+self.mf
         # Total Pressure drop 
         self.p04 = PR*self.p03
+        self.eta_comb_CC = eta_comb
+        self.LHV = LHV
 
     # Compute HPT
     def HPT(self, eta_is, eta_m):
@@ -88,6 +90,12 @@ class AeroEngine:
         self.T045 = self.T04-self.WHPT/(self.m4*self.cp_g)
         # Resulting total pressure drop
         self.p045 = self.p04*(1-(1-self.T045/self.T04)/eta_is)**(self.k_g/(self.k_g-1))
+
+        # Compute gas generator temperature and pressure
+        self.T0g = self.T04 - self.mc*self.cp_a*(self.T03-self.T02)/(self.cp_g*(self.m4)*eta_m)
+        self.p0g = self.p04*(1-(1-self.T0g/self.T04)/eta_is)**(self.k_g/(self.k_g-1))
+        # Compute gas generator specific power
+        self.Wgg = (1+self.mf/self.mc)*self.cp_g*self.T0g*(1-(self.p02/self.p0g)**((self.k_g-1)/self.k_g))
 
     # Compute LPT
     def LPT(self, eta_is, eta_m):
@@ -123,27 +131,45 @@ class AeroEngine:
         else: raise ValueError('Invalid afterburner operating mode. Use "Dry" or "Wet".')
         # Total pressure drop 
         self.p07 = PR*self.p06
+        self.eta_comb_AB = (eta_comb if eta_comb is not None else 1.0)
 
     # Compute nozzle
     def nozzle(self, eta_is):
-        # Check wether the nozzle chokes
         p_crit = self.p07*(1-1/eta_is*(self.k_g-1)/(self.k_g+1))**(self.k_g/(self.k_g-1))
         if self.p0 <= p_crit:
             self.nozzle_choke = True
-            # Calculate static pressure and temperature of jet
-            self.T8 = self.T07/(1+(self.k_g-1)/2)
-            self.p8 = self.p07/(1+(self.k_g-1)/2)**(self.k_g/(self.k_g-1))
-            # Mach number is 1, therefore v8=a
+            self.T8 = 2*self.T07/(self.k_g+1)
+            self.p8 = p_crit
             self.v8 = np.sqrt(self.k_g*self.R_g*self.T8)
             self.rho8 = self.p8/(self.R_g*self.T8)
-            self.A8 = self.m7/(self.rho8*self.v8)
-            self.thrust = self.m7*self.v8 - self.m*self.v0 + (self.p8-self.p0)*self.A8
-        elif self.p0 > p_crit:
+            self.A8 = self.m7/(self.rho8*self.v8) # AREA IS VARIABLE -> ASSUMPTION
+            # Effective jet velocity
+            self.v8eff = self.v8+(self.p8-self.p0)*self.A8/self.m7
+            self.T8is = self.T07*(self.p8/self.p07)**((self.k_g-1)/self.k_g)
+        else:
             self.nozzle_choke = False
             self.p8 = self.p0
-            self.T8 = self.T07*(self.p8/self.p07)**((self.k_g-1)/self.k_g)
-            self.v8 = np.sqrt(2*self.cp_g*(self.T07-self.T8))
-            self.thrust = self.m7*self.v8 - self.m*self.v0
+            self.T8is = self.T07*(self.p8/self.p07)**((self.k_g-1)/self.k_g)
+            self.v8 = np.sqrt(2*self.cp_g*eta_is*(self.T07 - self.T8is))
+            self.v8eff = self.v8
+            self.T8 = self.T07 - eta_is*(self.T07 - self.T8is)
+        self.thrust = self.m7*self.v8eff - self.m*self.v0
+
+    # Function to calculate efficiencies
+    def efficiencies(self):
+        if self.mode == "Dry":
+            self.mfab = 0
+        self.eta_thdy = self.Wgg/(self.mf/self.mc*self.LHV*self.eta_comb_CC+self.mfab/self.m6*self.LHV*self.eta_comb_AB)
+        # TODO: ASK ABOUT FAN CONTRIBUTION TO WGG AND WHETHER AB SHOULD CONTRIBUTE TO THDY EFFICIENCY? LEADS TO JET EFFICIENCY > 1
+        self.eta_jet = 0.5*self.m7*(self.v8eff**2-self.v0**2)/(self.Wgg*self.mc)
+        self.eta_th = 0.5*self.m7*(self.v8eff**2-self.v0**2)/((self.mf+self.mfab)*self.LHV)
+        self.eta_prop = (self.v8eff-self.v0)*self.v0/(0.5*(self.v8eff**2-self.v0**2))
+        self.eta_tot = self.m7*(self.v8eff-self.v0)*self.v0/((self.mf+self.mfab)*self.LHV)
+        self.eta_comb_eff = self.eta_th/(self.eta_thdy*self.eta_jet)
+        # Sanity check: multiplying efficiencies should be consistent with eta_th and eta_tot    
+        if self.mode == 'Dry':
+            assert np.isclose(self.eta_comb_eff, self.eta_comb_CC, rtol=1e-2), "Combustion, thermodynamic, and jet efficiencies do not multiply to thermal efficiency"
+        assert np.isclose(self.eta_th*self.eta_prop, self.eta_tot, rtol=1e-2), "Thermal and propulsive efficiencies do not multiply to total efficiency"                                              
     
 
 
@@ -158,11 +184,21 @@ a.LPT(0.87,0.99)
 a.mixer()
 a.AB(0.97)
 a.nozzle(0.98)
+a.efficiencies()
+print(f"Dry T04 = {a.T04:.2f}K")
+print(f"Dry T045 = {a.T045:.2f}K")
+print(f"Dry T0g = {a.T0g:.2f}K")
 print(f"Dry T05 = {a.T05:.2f}K")
 print(f"Dry T06 = {a.T06:.2f}K")
 print(f"Dry T8 = {a.T8:.2f}K")
 print(f"Dry exit velocity = {a.v8:.2f}m/s")
 print(f"Dry Thrust = {a.thrust:.2f}N")
+print(f"\nDry thermodynamic efficiency = {a.eta_thdy:.3f}")
+print(f"Dry effective combustion efficiency = {a.eta_comb_eff:.3f}")
+print(f"Dry jet efficiency = {a.eta_jet:.3f}")
+print(f"Dry thermal efficiency = {a.eta_th:.3f}")
+print(f"Dry propulsive efficiency = {a.eta_prop:.3f}")
+print(f"Dry total efficiency = {a.eta_tot:.3f}\n\n")
 
 b = AeroEngine(0.9, 0.22631e5, 216, 0.36, 110, 'Wet')
 b.inlet()
@@ -174,8 +210,18 @@ b.LPT(0.87,0.99)
 b.mixer()
 b.AB(0.94,2200,0.97,43e6)
 b.nozzle(0.96)
+b.efficiencies()
+print(f"Wet T04 = {b.T04:.2f}K")
+print(f"Wet T045 = {b.T045:.2f}K")
+print(f"Wet T0g = {b.T0g:.2f}K")
 print(f"Wet T05 = {b.T05:.2f}K")
 print(f"Wet T06 = {b.T06:.2f}K")
 print(f"Wet T8 = {b.T8:.2f}K")
 print(f"Wet exit velocity = {b.v8:.2f}m/s")
 print(f"Wet Thrust = {b.thrust:.2f}N")
+print(f"\nWet thermodynamic efficiency = {b.eta_thdy:.3f}")
+print(f"Wet effective combustion efficiency = {b.eta_comb_eff:.3f}")
+print(f"Wet jet efficiency = {b.eta_jet:.3f}")
+print(f"Wet thermal efficiency = {b.eta_th:.3f}")
+print(f"Wet propulsive efficiency = {b.eta_prop:.3f}")
+print(f"Wet total efficiency = {b.eta_tot:.3f}")
