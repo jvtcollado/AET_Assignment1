@@ -112,8 +112,10 @@ class AeroEngine:
         self.m6 = self.m4+self.mb
         # Mass flow averaged total pressure
         self.p06 = (self.m4*self.p05+self.mb*self.p021)/self.m6
+        # Mass flow averaged specific heat capacity
+        self.cp_m = (self.m4*self.cp_g+self.mb*self.cp_a)/self.m6
         # Total pressure from conservation of total enthalpy (H6 = H21 + H5)
-        self.T06 = (self.cp_a*self.T021*self.mb+self.cp_g*self.T05*self.m4)/(self.cp_g*self.m6)
+        self.T06 = (self.cp_a*self.T021*self.mb+self.cp_g*self.T05*self.m4)/(self.cp_m*self.m6)
 
     # Compute afterburner
     def AB(self, PR, T_AB=None, eta_comb=None, LHV=None):
