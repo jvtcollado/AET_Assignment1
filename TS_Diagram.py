@@ -118,6 +118,7 @@ for ax, (M, mode, title) in zip(axs, cases):
     # LPT exit to mixer exit
     s5to6 = np.linspace(s5, s6, 100)
     T5to6 = totalTempCompExp(s5to6, s6, s5, a.T06, a.T05)
+    ax.plot(s5to6, T5to6, 'k-', linewidth=0.7)
     #ax.plot(s5to6, T5to6, 'k-', linewidth=0.7)
 
     # Mixer exit to afterburner exit (Two isobaric curves)
