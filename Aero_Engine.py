@@ -134,6 +134,7 @@ class AeroEngine:
         self.eta_comb_AB = (eta_comb if eta_comb is not None else 1.0)
 
     # Compute nozzle
+    # TODO: compute total quantities
     def nozzle(self, eta_is):
         p_crit = self.p07*(1-1/eta_is*(self.k_g-1)/(self.k_g+1))**(self.k_g/(self.k_g-1))
         if self.p0 <= p_crit:
