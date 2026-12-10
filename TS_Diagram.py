@@ -5,15 +5,33 @@ Plots the values computed in Aero_Engine.py in a T-s diagram.
 import matplotlib.pyplot as plt
 import numpy as np
 import Aero_Engine as ae
+from pathlib import Path
 
 # Loop over the three different modes: Dry, Wet, and Wet at M = 2.0.
-modes = ['Dry', 'Wet', 'Wet']
-M_values = [0.9, 0.9, 2.0]
-titles = ['Dry Mode at M = 0.9', 'Wet Mode at M = 0.9', 'Wet Mode at M = 2.0']
+cases = [(0.9, 'Dry', 'Dry Mode at M = 0.9'), (0.9, 'Wet', 'Wet Mode at M = 0.9'), (2.0, 'Wet', 'Wet Mode at M = 2.0')]
+
+def entropyCompExp(sref, T0, T0ref, p0, p0ref, cp, k):
+    R = cp * (1 - 1/k)
+    print(f"T0/T0ref: {T0/T0ref}, p0/p0ref: {p0/p0ref}")
+    return sref + cp*np.log(T0/T0ref) - R * np.log(p0/p0ref)
+
+def totalTempCompExp(s , smax , sref, T0, T0ref):
+    dT0ds = (T0 - T0ref) / (smax - sref)
+    return T0ref + dT0ds * (s - sref)
+
+def entropyIsobar(sref, T0, T0ref, cp):
+    return sref + cp*np.log(T0/T0ref)
+
+def totalTempIsobar(s , smax , sref, T0, T0ref, cp):
+    return T0ref * np.exp((s - sref)/cp)
+
+def totalTempIsobarReal(s , smax , sref, T0, T0ref, cp):
+    delta_s = smax - sref
+    return T0 * np.exp((s - smax)/cp)
 
 
 fig, axs = plt.subplots(3, 1, figsize=(8, 12))
-for ax, (mode, M, title) in enumerate(zip(axs, modes, M_values, titles)):
+for ax, (M, mode, title) in zip(axs, cases):
     print(mode, M, title)
 
     # Initialise the AeroEngine class
@@ -28,9 +46,10 @@ for ax, (mode, M, title) in enumerate(zip(axs, modes, M_values, titles)):
     a.LPT(eta_is=0.87, eta_m=0.99)
     a.mixer()
 
+
     # 2. Compute mode-dependent parts of the cycle
     if mode == 'Wet':
-        a.AB(PR=0.94, TIT=2200, eta_comb=0.97, LHV=43e6)
+        a.AB(PR=0.94, T_AB=2200, eta_comb=0.97, LHV=43e6)
         a.nozzle(eta_is=0.96)
     elif mode == 'Dry':
         a.AB(PR=0.97)
@@ -40,19 +59,89 @@ for ax, (mode, M, title) in enumerate(zip(axs, modes, M_values, titles)):
     a.efficiencies()
 
     # 4. Compute the entropy values
-    #TODO: WRITE A FUNCTION TO COMPUTE ENTROPY VALUES FOR EACH STATION
+    s0 = 0
+    s2 = entropyCompExp(s0, a.T02, a.T0, a.p02, a.p0, a.cp_a, a.k_a) 
+    s21 = entropyCompExp(s2, a.T021, a.T02, a.p021, a.p02, a.cp_a, a.k_a)
+    s3 = entropyCompExp(s21, a.T03, a.T021, a.p03, a.p021, a.cp_a, a.k_a)
+    s4_ideal = entropyIsobar(s3, a.T04, a.T03, a.cp_g)  
+    s4_real = s4_ideal - a.R_g * np.log(a.p04 / a.p03)  
+    s45 = entropyCompExp(s4_real, a.T045, a.T04, a.p045, a.p04, a.cp_g, a.k_g) 
+    s5 = entropyCompExp(s45, a.T05, a.T045, a.p05, a.p045, a.cp_g, a.k_g)
+    s63 = entropyCompExp(s5, a.T06, a.T05, a.p06, a.p05, a.cp_g, a.k_g)
+    s163 = entropyCompExp(s21, a.T06, a.T021, a.p06, a.p021, a.cp_a, a.k_a)
+    s6 = (a.m4 * s63 + a.mb * s163) / (a.m6)      # TODO Remember that it's two isobars for this curve.
+    s7_ideal = entropyIsobar(s6, a.T07, a.T06, a.cp_g)  # TODO Remember that it's two isobars for this curve.
+    s7_real = s7_ideal - a.R_g * np.log(a.p07 / a.p06)  # TODO Remember that it's two isobars for this curve.
 
-    # 5. Construct the compression and expansion curves
-    #TODO: WRITE A FUNCTION TO CONSTRUC COMPRESSION AND EXPANSION LINES
-    #TODO: HOW DOES THE ISENTROPIC EFFICIENCY OF A COMPONENT CORRESPOND TO THE SLOPE OF THE LINES?
+    print(f'T05: {a.T05} and T06: {a.T06}')
+    print(f'p05: {a.p05} and p06: {a.p06}')
+    # s8 = ...  # TODO Figure out which pressures and temperatures to use
+    print(f"Entropy values {title}: s0 = {s0:.2f}, s2 = {s2:.2f}, s21 = {s21:.2f}, s3 = {s3:.2f}, s4_ideal = {s4_ideal:.2f}, s4_real = {s4_real:.2f}, s45 = {s45:.2f}, s5 = {s5:.2f}, s6 = {s6:.2f}, s7_ideal = {s7_ideal:.2f}, s7_real = {s7_real:.2f}")
+    
+    # 5. Construct the compression, isobars, and expansion lines
 
-    # 6. Construct the isobars
-    #TODO: WRITE A FUNCTION TO CONSTRUCT THE ISOBARS
-    #TODO: HOW ARE ISOBARS EXPRESSED IN TERMS OF S AND T?
+    # Freestream to fan exit (Compression curve)
+    s0to2 = np.linspace(s0, s2, 100)
+    T0to2 = totalTempCompExp(s0to2, s2, s0, a.T02, a.T0)
+    ax.plot(s0to2, T0to2, 'k-', linewidth=0.7)
 
+    # Fan exit to LPC exit (Compression curve)
+    s2to21 = np.linspace(s2, s21, 100)
+    T2to21 = totalTempCompExp(s2to21, s21, s2, a.T021, a.T02)
+    ax.plot(s2to21, T2to21, 'k-', linewidth=0.7)
+
+    # LPC exit to HPC exit (Compression curve)
+    s21to3 = np.linspace(s21, s3, 100)
+    T21to3 = totalTempCompExp(s21to3, s3, s21, a.T03, a.T021)
+    ax.plot(s21to3, T21to3, 'k-', linewidth=0.7)
+
+    # HPC exit to CC exit (Two isobaric curves)
+    # REAL ISOBARIC CURVE: HPC exit to CC exit
+    s3to4_ideal = np.linspace(s3, s4_ideal, 100)
+    T3to4_ideal = totalTempIsobar(s3to4_ideal, s4_ideal, s3, a.T04, a.T03, a.cp_g)
+    ax.plot(s3to4_ideal, T3to4_ideal, 'b--', linewidth=0.7, label='Ideal Isobaric Curve')
+    # IDEAL ISOBARIC CURVE: HPC exit to CC exit
+    s3to4_real = np.linspace(s4_real/2, s4_real, 100)
+    T3to4_real = totalTempIsobarReal(s3to4_real, s4_real, s3, a.T04, a.T03, a.cp_g)
+    ax.plot(s3to4_real, T3to4_real, 'r--', linewidth=0.7, label='Real Isobaric Curve')
+
+    # CC exit to HPT exit
+    s4to45 = np.linspace(s4_real, s45, 100)
+    T4to45 = totalTempCompExp(s4to45, s45, s4_real, a.T045, a.T04)
+    ax.plot(s4to45, T4to45, 'k-', linewidth=0.7)
+
+    # HPT exit to LPT exit
+    s45to5 = np.linspace(s45, s5, 100)
+    T45to5 = totalTempCompExp(s45to5, s5, s45, a.T05, a.T045)
+    ax.plot(s45to5, T45to5, 'k-', linewidth=0.7)
+
+    # LPT exit to mixer exit
+    s5to6 = np.linspace(s5, s6, 100)
+    T5to6 = totalTempCompExp(s5to6, s6, s5, a.T06, a.T05)
+    ax.plot(s5to6, T5to6, 'k-', linewidth=0.7)
+    #ax.plot(s5to6, T5to6, 'k-', linewidth=0.7)
+
+    # Mixer exit to afterburner exit (Two isobaric curves)
+    # REAL ISOBARIC CURVE: Mixer exit to afterburner exit
+    s6to7_real = np.linspace(s6, s7_ideal, 100)
+    T6to7_real = totalTempIsobar(s6to7_real, s7_real, s6, a.T07, a.T06, a.cp_g) 
+    ax.plot(s6to7_real, T6to7_real, 'b--', linewidth=0.7)
+    # IDEAL ISOBARIC CURVE: Mixer exit to afterburner exit
+    s6to7_ideal = np.linspace(s7_real/2, s7_real, 100)
+    T6to7_ideal = totalTempIsobar(s6to7_ideal, s7_ideal, s6, a.T07, a.T06, a.cp_g)
+    ax.plot(s6to7_ideal, T6to7_ideal, 'r--', linewidth=0.7)
 
     # 7. Assemble the T-s diagram
-    #TODO: WRITE A FUNCTION TO ASSEMBLE THE T-S DIAGRAM
     ax.set_title(title)
-    ax.set_xlabel('Entropy, s [J/kgK]')
+    ax.set_xlabel(f'Entropy, s - $s_0$ [J/(kgK)]')
     ax.set_ylabel('Temperature, T [K]')
+    #ax.plot(s, T, 'k-')
+    ax.grid(True)
+
+plot_dir = Path(f'Diagrams')
+plot_dir.mkdir(exist_ok=True)
+fig.tight_layout()
+fig.savefig(plot_dir / 'T_s_diagram.png', dpi=300)
+    
+
+
