@@ -36,16 +36,16 @@ plot_dir = Path(f"Diagrams")
 plot_dir.mkdir(exist_ok=True)
 
 # Loop over the three different modes: Dry, Wet, and Wet at M = 2.0.
-cases = [(0.9, 'Dry', 'Sankey_Diagram_Dry_M090'), (0.9, 'Wet', 'Sankey_Diagram_Wet_M090'), (2.0, 'Wet', 'Sankey_Diagram_Dry_M200')]
+cases = [(0.9, 'Dry', 'Sankey_Diagram_Dry_M090'), (0.9, 'Wet', 'Sankey_Diagram_Wet_M090'), (2.0, 'Wet', 'Sankey_Diagram_Wet_M200')]
 
 # TODO FIX THE EFFICIENCIES
 # TODO Adjust the text
 # TODO Pick nicer colors
 
 for (M, mode, title) in cases:
-    fig, ax = plt.subplots(figsize=(6, 8))
+    fig, ax = plt.subplots(figsize=(10, 6))
     ax.axis('off')
-    fig.suptitle(f'F100 Sankey Diagram for {mode} mode, at M={M}')
+    fig.suptitle(f'F100 Sankey Diagram for {mode} mode, at M={M}', fontweight='bold')
 
     # 0. Initialise the AeroEngine class
     a = ae.AeroEngine(M=M, p=0.22631e5, T=216, BPR=0.36, m_corr=110, mode=mode)
@@ -56,23 +56,28 @@ for (M, mode, title) in cases:
     a.efficiencies()
 
     # 2. Create Sankey Diagram
-    sankey = Sankey(ax=ax, unit='%', scale=3/100, format='%.1f')
+    sankey = Sankey(ax=ax, unit='%', scale=3/100, format='%.1f', offset=0.15)
+    colors = [("#f4a582", "#d6604d"),
+              ("#fdd49e", "#e3a33b"),
+              ("#a6dba0", "#5aae61"),
+              ("#92c5de", "#4393c3")]
+    loss_mechanisms = ['Loss Mechanism 1', 'Loss Mechanism 2', 'Loss Mechanism 3', 'Loss Mechanism 4']
 
-    # 2a. Chemical power to heat
+    # 2a. Chemical power to heat (COMBUSTION CHAMBER)
     Pin1= 100
     Ploss1 = (1 - a.eta_comb_eff) * Pin1
     Pout1 = a.eta_comb_eff * Pin1
 
     sankey.add(
         flows = [Pin1, -Ploss1, -Pout1],
-        labels=['Chemical Power', 'Loss Mechanism 1', 'Heat'],
+        labels=['Chemical Power', f'{loss_mechanisms[0]}', 'Heat'],
         orientations=[0, 1, 0],
         pathlengths=[0.25, 0.25, 0.4],
         trunklength=1.2,
-        facecolor='r', 
-        edgecolor='r',
+        facecolor=colors[0][0], 
+        edgecolor=colors[0][1],
         alpha = 0.85,  # NB: alpha = some transparency factor
-        rotation=-90
+        rotation=0
     )
 
     # 2b. Heat to gas power
@@ -82,14 +87,14 @@ for (M, mode, title) in cases:
 
     sankey.add(
         flows = [Pin2, -Ploss2, -Pout2],
-        labels=[None, 'Loss Mechanism 2', 'Gas Power'],
+        labels=[None, f'{loss_mechanisms[1]}', 'Gas Power'],
         orientations=[0, 1, 0],
         pathlengths=[0.25, 0.25, 0.4],
         trunklength=1.2,
         prior=0,
         connect=(2, 0),
-        facecolor='y', 
-        edgecolor='y',
+        facecolor=colors[1][0], 
+        edgecolor=colors[1][1],
         alpha = 0.85  # NB: alpha = some transparency factor
     )
 
@@ -100,14 +105,14 @@ for (M, mode, title) in cases:
     print(f'POUT2: {-Pout2} and PIN3: {Pin3}')
     sankey.add(
         flows = [Pin3, -Ploss3, -Pout3],
-        labels=[None, 'Loss Mechanism 3', 'Propulsive Jet Power'],
+        labels=[None, f'{loss_mechanisms[2]}', 'Propulsive Jet Power'],
         orientations=[0, 1, 0],
         pathlengths=[0.25, 0.25, 0.4],
         trunklength=1.2,
         prior=1,
         connect=(2, 0),
-        facecolor='g', 
-        edgecolor='g',
+        facecolor=colors[2][0], 
+        edgecolor=colors[2][1],
         alpha = 0.85  # NB: alpha = some transparency factor
     )
 
@@ -118,14 +123,14 @@ for (M, mode, title) in cases:
 
     sankey.add(
         flows = [Pin4, -Ploss4, -Pout4],
-        labels=[None, 'Loss Mechanism 4', 'Thrust Power'],
+        labels=[None, f'{loss_mechanisms[3]}', 'Thrust Power'],
         orientations=[0, 1, 0],
         pathlengths=[0.25, 0.25, 0.4],
         trunklength=1.2,
         prior=2,
         connect=(2, 0),
-        facecolor='b', 
-        edgecolor='b',
+        facecolor=colors[3][0], 
+        edgecolor=colors[3][1],
         alpha = 0.85  # NB: alpha = some transparency factor
     )
 
