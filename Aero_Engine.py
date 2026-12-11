@@ -145,7 +145,9 @@ class AeroEngine:
             self.v8 = np.sqrt(2*self.cp_g*eta_is*(self.T07 - self.T8is))
             self.v8eff = self.v8
             self.T8 = self.T07 - eta_is*(self.T07 - self.T8is)
+        # Compute thrust and mass-flow specific thrust
         self.thrust = self.m7*self.v8eff - self.m*self.v0
+        self.thrust_sp = self.thrust/self.m
         # Compute total quantities at station 8
         self.T08 = self.T8 + self.v8**2/(2*self.cp_g)
         self.p08 = self.p8*(self.T08/self.T8)**(self.k_g/(self.k_g-1))
@@ -202,7 +204,7 @@ if __name__ == '__main__':
     print(f"Dry propulsive efficiency = {a.eta_prop:.3f}")
     print(f"Dry total efficiency = {a.eta_tot:.3f}\n\n")
 
-    b = AeroEngine(0.9, 0.22631e5, 216, 0.36, 110, 'Wet')
+    b = AeroEngine(0, 0.22631e5, 216, 0.36, 110, 'Wet')
     b.inlet()
     b.fan(3,0.85)
     b.HPC(32/3,0.85)
