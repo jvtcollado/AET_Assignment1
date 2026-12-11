@@ -1,5 +1,5 @@
 """
-Plots the values computed in Aero_Engine.py in a T-s diagram.
+TS_Diagram.py: Plots the values computed in Aero_Engine.py in a T-s diagram.
 """
 
 import matplotlib.pyplot as plt
@@ -7,37 +7,8 @@ import numpy as np
 import Aero_Engine as ae
 from pathlib import Path
 
-# Loop over the three different modes: Dry, Wet, and Wet at M = 2.0.
-cases = [(0.9, 'Dry', 'Dry Mode at M = 0.9'), (0.9, 'Wet', 'Wet Mode at M = 0.9'), (2.0, 'Wet', 'Wet Mode at M = 2.0')]
-
-def entropyCompExp(sref, T0, T0ref, p0, p0ref, cp, k):
-    R = cp * (1 - 1/k)
-    print(f"T0/T0ref: {T0/T0ref}, p0/p0ref: {p0/p0ref}")
-    return sref + cp*np.log(T0/T0ref) - R * np.log(p0/p0ref)
-
-def totalTempCompExp(s , smax , sref, T0, T0ref):
-    dT0ds = (T0 - T0ref) / (smax - sref)
-    return T0ref + dT0ds * (s - sref)
-
-def entropyIsobar(sref, T0, T0ref, cp):
-    return sref + cp*np.log(T0/T0ref)
-
-def totalTempIsobar(s , smax , sref, T0, T0ref, cp):
-    return T0ref * np.exp((s - sref)/cp)
-
-def totalTempIsobarReal(s , smax , sref, T0, T0ref, cp):
-    delta_s = smax - sref
-    return T0 * np.exp((s - smax)/cp)
-
-
-fig, axs = plt.subplots(3, 1, figsize=(8, 12))
-for ax, (M, mode, title) in zip(axs, cases):
-    print(mode, M, title)
-
-    # Initialise the AeroEngine class
-    a = ae.AeroEngine(M=M, p=0.22631e5, T=216, BPR=0.36, m_corr=110, mode=mode)
-
-    # 1. Compute the mode-independent parts of the cycle
+# Function: Compute the mode-independent parts of the cycle
+def cycleValuesModeIndependent():
     a.inlet()
     a.fan(PR=3, eta_is=0.85)
     a.HPC(PR=32/3, eta_is=0.85)
@@ -46,19 +17,60 @@ for ax, (M, mode, title) in zip(axs, cases):
     a.LPT(eta_is=0.87, eta_m=0.99)
     a.mixer()
 
-
-    # 2. Compute mode-dependent parts of the cycle
+# Function: Compute mode-dependent parts of the cycle
+def cycleValuesModeDependent(mode):
     if mode == 'Wet':
-        a.AB(PR=0.94, T_AB=2200, eta_comb=0.97, LHV=43e6)
-        a.nozzle(eta_is=0.96)
+            a.AB(PR=0.94, T_AB=2200, eta_comb=0.97, LHV=43e6)
+            a.nozzle(eta_is=0.96)
     elif mode == 'Dry':
         a.AB(PR=0.97)
         a.nozzle(eta_is=0.98)
 
-    # 3. Compute the cycle efficiencies
-    a.efficiencies()
+# Function: Calculate the entropy change for a compression or expansion
+def entropyCompExp(sref, T0, T0ref, p0, p0ref, cp, k):
+    R = cp * (1 - 1/k)
+    print(f"T0/T0ref: {T0/T0ref}, p0/p0ref: {p0/p0ref}")
+    return sref + cp*np.log(T0/T0ref) - R * np.log(p0/p0ref)
 
-    # 4. Compute the entropy values
+# Function: Define the curve for the total temperature as a function of entropy for a compression or expansion
+def totalTempCompExp(s , smax , sref, T0, T0ref):
+    dT0ds = (T0 - T0ref) / (smax - sref)
+    return T0ref + dT0ds * (s - sref)
+
+# Function: Calculate the entropy change for an isobaric process (combustion/afterburning)
+def entropyIsobar(sref, T0, T0ref, cp):
+    return sref + cp*np.log(T0/T0ref)
+
+# Function: Define the curve of an isobar as a function of entropy (ideal combustion)
+def totalTempIsobar(s , smax , sref, T0, T0ref, cp):
+    return T0ref * np.exp((s - sref)/cp)
+
+# Function: Define the curve of an isobar as a function of entropy (real combustion)
+def totalTempIsobarReal(s , smax , sref, T0, T0ref, cp):
+    delta_s = smax - sref
+    return T0 * np.exp((s - smax)/cp)
+
+#----------------------------------------------------------------------------------
+#--------------------FUNCTIONS ABOVE // CODE BELOW---------------------------------
+#----------------------------------------------------------------------------------
+
+# Loop over the three different modes: Dry, Wet, and Wet at M = 2.0.
+cases = [(0.9, 'Dry', 'Dry Mode at M = 0.9'), (0.9, 'Wet', 'Wet Mode at M = 0.9'), (2.0, 'Wet', 'Wet Mode at M = 2.0')]
+
+i=0
+for M, mode, title in cases:
+    
+    fig, ax = plt.subplots(figsize=(12, 8))
+    print(mode, M, title)
+
+    # 0.1 Initialise the AeroEngine class
+    a = ae.AeroEngine(M=M, p=0.22631e5, T=216, BPR=0.36, m_corr=110, mode=mode)
+
+    # 1. Compute temperatures and pressures using Aero_Engine.py
+    cycleValuesModeIndependent()
+    cycleValuesModeDependent(mode)
+
+    # 2. Compute the entropy values
     s0 = 0
     s2 = entropyCompExp(s0, a.T02, a.T0, a.p02, a.p0, a.cp_a, a.k_a) 
     s21 = entropyCompExp(s2, a.T021, a.T02, a.p021, a.p02, a.cp_a, a.k_a)
@@ -78,7 +90,7 @@ for ax, (M, mode, title) in zip(axs, cases):
     # s8 = ...  # TODO Figure out which pressures and temperatures to use
     print(f"Entropy values {title}: s0 = {s0:.2f}, s2 = {s2:.2f}, s21 = {s21:.2f}, s3 = {s3:.2f}, s4_ideal = {s4_ideal:.2f}, s4_real = {s4_real:.2f}, s45 = {s45:.2f}, s5 = {s5:.2f}, s6 = {s6:.2f}, s7_ideal = {s7_ideal:.2f}, s7_real = {s7_real:.2f}")
     
-    # 5. Construct the compression, isobars, and expansion lines
+    # 3. Construct the compression, isobars, and expansion lines and plot them
 
     # Freestream to fan exit (Compression curve)
     s0to2 = np.linspace(s0, s2, 100)
@@ -131,17 +143,17 @@ for ax, (M, mode, title) in zip(axs, cases):
     T6to7_ideal = totalTempIsobar(s6to7_ideal, s7_ideal, s6, a.T07, a.T06, a.cp_g)
     ax.plot(s6to7_ideal, T6to7_ideal, 'r--', linewidth=0.7)
 
-    # 7. Assemble the T-s diagram
+    # 4. Fix the figure(s)
     ax.set_title(title)
     ax.set_xlabel(f'Entropy, s - $s_0$ [J/(kgK)]')
     ax.set_ylabel('Temperature, T [K]')
-    #ax.plot(s, T, 'k-')
     ax.grid(True)
 
-plot_dir = Path(f'Diagrams')
-plot_dir.mkdir(exist_ok=True)
-fig.tight_layout()
-fig.savefig(plot_dir / 'T_s_diagram.png', dpi=300)
+    # Save the TS diagrams
+    plot_dir = Path(f'Diagrams')
+    plot_dir.mkdir(exist_ok=True)
+    fig.tight_layout()
+    fig.savefig(plot_dir / f'Ts_Diagram_{mode}_{i}.png', dpi=300)
     
-
+    i+=1
 
