@@ -1,6 +1,5 @@
 '''
-AeroEngine class, contains all engine components and computes the flow through each.
-TODO: Double check correctness and consistency of code -> Double check equations and make t-s diagram
+AeroEngine class, contains all engine components and computes the flow through each. Also computes the various efficiencies.
 '''
 
 import numpy as np
@@ -99,12 +98,6 @@ class AeroEngine:
         # Resulting total pressure drop
         self.p05 = self.p045*(1-(1-self.T05/self.T045)/eta_is)**(self.k_g/(self.k_g-1))
 
-        # Compute gas generator temperature and pressure
-        self.T0g = self.T04 - self.mc*self.cp_a*(self.T03-self.T02)/(self.cp_g*(self.m4)*eta_m)
-        self.p0g = self.p04*(1-(1-self.T0g/self.T04)/eta_is)**(self.k_g/(self.k_g-1))
-        # Compute gas generator specific power
-        self.Wgg = (1+self.mf/self.mc)*self.cp_g*self.T0g*(1-(self.p02/self.p0g)**((self.k_g-1)/self.k_g))
-
     # Compute mixer
     def mixer(self):
         # Total mass flow
@@ -161,16 +154,21 @@ class AeroEngine:
     def efficiencies(self):
         if self.mode == "Dry":
             self.mfab = 0
-        self.Wgg = self.cp_g*self.T07*(1-(self.p02/self.p07)**((self.k_g-1)/self.k_g))
-        self.eta_thdy = self.Wgg/(self.mf/self.mc*self.LHV*self.eta_comb_CC+self.mfab/self.m6*self.LHV*self.eta_comb_AB)
-        self.eta_jet = 0.5*self.m7*(self.v8eff**2-self.v0**2)/(self.Wgg*self.m7)
-        self.eta_th = 0.5*self.m7*(self.v8eff**2-self.v0**2)/((self.mf+self.mfab)*self.LHV)
-        self.eta_prop = (self.v8eff-self.v0)*self.v0/(0.5*(self.v8eff**2-self.v0**2))
-        self.eta_tot = self.m7*(self.v8eff-self.v0)*self.v0/((self.mf+self.mfab)*self.LHV)
-        self.eta_comb_eff = self.eta_th/(self.eta_thdy*self.eta_jet)
+        self.Pgg = (self.m7*self.cp_g*self.T07*(1-(self.p0/self.p07)**((self.k_g-1)/self.k_g))-0.5*self.m*self.v0**2)
+        self.Pthrust = self.thrust*self.v0
+        self.Pprop = 0.5*(self.m7*self.v8eff**2-self.m*self.v0**2)
+        self.Qfuel = (self.mf+self.mfab)*self.LHV
+        self.Qin = (self.mf*self.eta_comb_CC+self.mfab*self.eta_comb_AB)*self.LHV
+
+        self.eta_comb_eff = self.Qin/self.Qfuel
+        self.eta_thdy = self.Pgg/self.Qin
+        self.eta_jet = self.Pprop/self.Pgg
+        self.eta_th = self.Pprop/self.Qfuel
+        self.eta_prop = self.Pthrust/self.Pprop
+        self.eta_tot = self.Pthrust/self.Qfuel
+
         # Sanity check: multiplying efficiencies should be consistent with eta_th and eta_tot    
-        # if self.mode == 'Dry':
-        #     assert np.isclose(self.eta_comb_eff, self.eta_comb_CC, rtol=1e-2), "Combustion, thermodynamic, and jet efficiencies do not multiply to thermal efficiency"
+        assert np.isclose(self.eta_th, self.eta_comb_eff*self.eta_thdy*self.eta_jet, rtol=1e-2), "Combustion, thermodynamic, and jet efficiencies do not multiply to thermal efficiency"
         assert np.isclose(self.eta_th*self.eta_prop, self.eta_tot, rtol=1e-2), "Thermal and propulsive efficiencies do not multiply to total efficiency"  
 
 
@@ -189,10 +187,9 @@ if __name__ == '__main__':
     a.efficiencies()
     print(f"Dry T04 = {a.T04:.2f}K")
     print(f"Dry T045 = {a.T045:.2f}K")
-    print(f"Dry T0g = {a.T0g:.2f}K")
     print(f"Dry T05 = {a.T05:.2f}K")
     print(f"Dry T06 = {a.T06:.2f}K")
-    print(f"Dry T07 = {a.T07    :.2f}K")
+    print(f"Dry T07 = {a.T07:.2f}K")
     print(f"Dry T08 = {a.T08:.2f}K")
     print(f"Dry T8 = {a.T8:.2f}K")
     print(f"Dry T8is = {a.T8is:.2f}K")
@@ -218,7 +215,6 @@ if __name__ == '__main__':
     b.efficiencies()
     print(f"Wet T04 = {b.T04:.2f}K")
     print(f"Wet T045 = {b.T045:.2f}K")
-    print(f"Wet T0g = {b.T0g:.2f}K")
     print(f"Wet T05 = {b.T05:.2f}K")
     print(f"Wet T06 = {b.T06:.2f}K")
     print(f"Wet T07 = {b.T07:.2f}K")
@@ -232,4 +228,32 @@ if __name__ == '__main__':
     print(f"Wet jet efficiency = {b.eta_jet:.3f}")
     print(f"Wet thermal efficiency = {b.eta_th:.3f}")
     print(f"Wet propulsive efficiency = {b.eta_prop:.3f}")
-    print(f"Wet total efficiency = {b.eta_tot:.3f}")
+    print(f"Wet total efficiency = {b.eta_tot:.3f}\n\n")
+
+    c = AeroEngine(2.0, 0.22631e5, 216, 0.36, 110, 'Wet')
+    c.inlet()
+    c.fan(3,0.85)
+    c.HPC(32/3,0.85)
+    c.CC(1700,0.95,0.99,43e6)
+    c.HPT(0.87,0.99)
+    c.LPT(0.87,0.99)
+    c.mixer()
+    c.AB(0.94,2200,0.97,43e6)
+    c.nozzle(0.96)
+    c.efficiencies()
+    print(f"Mach 2 wet T04 = {c.T04:.2f}K")
+    print(f"Mach 2 wet T045 = {c.T045:.2f}K")
+    print(f"Mach 2 wet T05 = {c.T05:.2f}K")
+    print(f"Mach 2 wet T06 = {c.T06:.2f}K")
+    print(f"Mach 2 wet T07 = {c.T07:.2f}K")
+    print(f"Mach 2 wet T08 = {c.T08:.2f}K")
+    print(f"Mach 2 wet T8 = {c.T8:.2f}K")
+    print(f"Mach 2 wet T8is = {c.T8is:.2f}K")
+    print(f"Mach 2 wet exit velocity = {c.v8:.2f}m/s")
+    print(f"Mach 2 wet Thrust = {c.thrust:.2f}N")
+    print(f"\nMach 2 wet thermodynamic efficiency = {c.eta_thdy:.3f}")
+    print(f"Mach 2 wet effective combustion efficiency = {c.eta_comb_eff:.3f}")
+    print(f"Mach 2 wet jet efficiency = {c.eta_jet:.3f}")
+    print(f"Mach 2 wet thermal efficiency = {c.eta_th:.3f}")
+    print(f"Mach 2 wet propulsive efficiency = {c.eta_prop:.3f}")
+    print(f"Mach 2 wet total efficiency = {c.eta_tot:.3f}")
