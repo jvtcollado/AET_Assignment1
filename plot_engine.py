@@ -9,6 +9,14 @@ import numpy as np
 import matplotlib.pyplot as plt
 from Aero_Engine import AeroEngine as ae
 
+plt.rcParams.update({
+    "font.size": 16,
+    "axes.labelsize": 16,
+    "xtick.labelsize": 16,
+    "ytick.labelsize": 16,
+    "legend.fontsize": 16,
+})
+
 # Operating conditions: label, Mach, altitude [m], mode
 conditions = [
     dict(label="Dry, M0.9, 11 km", M=0.9, mode="Dry"),
@@ -61,7 +69,7 @@ efficiencies = [
     ("Jet", "eta_jet"),
     ("Thermal", "eta_th"),
     ("Propulsive", "eta_prop"),
-    ("Overall", "eta_tot")
+    ("Total", "eta_tot")
 ]
 
 # Function to run engine for specified operating condition
@@ -83,76 +91,96 @@ def run_engine(M, mode):
     e.efficiencies()
     return e
 
-
 # Run all conditions
 engines = [run_engine(c["M"], c["mode"]) for c in conditions]
 labels = [c["label"] for c in conditions]
 colors = plt.cm.tab10(np.arange(len(conditions)))
 
 # Plot total temperature and pressure at each station
-fig1, (axT, axP) = plt.subplots(1, 2, figsize=(13, 5))
+fig1, axT = plt.subplots(figsize=(12, 8))
 x = np.arange(len(stations))
 names = [s[0] for s in stations]
 
 for e, lab, col, c in zip(engines, labels, colors, conditions):
     ls = "-" if c["mode"] == "Dry" else "--"
     Ts = [getattr(e, s[1]) for s in stations]
-    ps = [getattr(e, s[2]) for s in stations]
     axT.plot(x, Ts, ls, marker="o", color=col, label=lab)
+
+axT.set_xticks(x)
+axT.set_xticklabels(names)
+axT.set_xlabel("Station")
+axT.set_ylabel("Total Temperature [K]")
+axT.grid(alpha=0.5)
+axT.legend()
+fig1.tight_layout()
+fig1.savefig("Diagrams/total_temperature.png", dpi=300)
+
+fig2, axP = plt.subplots(figsize=(12, 8))
+x = np.arange(len(stations))
+names = [s[0] for s in stations]
+
+for e, lab, col, c in zip(engines, labels, colors, conditions):
+    ls = "-" if c["mode"] == "Dry" else "--"
+    ps = [getattr(e, s[2]) for s in stations]
     axP.plot(x, ps, ls, marker="o", color=col, label=lab)
 
-for ax, ylabel in ((axT, "Total Temperature [K]"), (axP, "Total Pressure [Pa]")):
-    ax.set_xticks(x)
-    ax.set_xticklabels(names)
-    ax.set_xlabel("Station")
-    ax.set_ylabel(ylabel)
-    ax.grid(alpha=0.5)
+axP.set_xticks(x)
+axP.set_xticklabels(names)
+axP.set_xlabel("Station")
+axP.set_ylabel("Total Pressure [Pa]")
+axP.grid(alpha=0.5)
 axP.set_yscale("log")
-axT.legend(fontsize=8)
-fig1.tight_layout()
-fig1.savefig("Diagrams/station_conditions.png", dpi=300)
+axP.legend()
+fig2.tight_layout()
+fig2.savefig("Diagrams/total_pressure.png", dpi=300)
 
 # Plot bar chart of efficiencies
-fig2, ax2 = plt.subplots(figsize=(12, 8))
+fig3, axE = plt.subplots(figsize=(12, 8))
 n_cond = len(engines)
 width = 0.8 / n_cond
 xe = np.arange(len(efficiencies))
 
 for i, (e, lab, col) in enumerate(zip(engines, labels, colors)):
     vals = [getattr(e, attr) for _, attr in efficiencies]
-    bars = ax2.bar(xe + (i - (n_cond - 1) / 2) * width, vals, width,
+    bars = axE.bar(xe + (i - (n_cond - 1) / 2) * width, vals, width,
                   color=col, label=lab)
-    ax2.bar_label(bars, fmt="%.3f", fontsize=7, padding=2)
+    axE.bar_label(bars, fmt="%.3f", fontsize=10, padding=2)
 
-ax2.set_xticks(xe)
-ax2.set_xticklabels([n for n, _ in efficiencies])
-ax2.set_ylabel("Efficiency [-]")
-ax2.set_ylim(0, 1.1)
-ax2.grid(axis="y", alpha=0.5)
-ax2.legend(fontsize=8, loc=1)
-fig2.tight_layout()
-fig2.savefig("Diagrams/efficiencies.png", dpi=300)
+axE.set_xticks(xe)
+axE.set_xticklabels([n for n, _ in efficiencies])
+axE.set_ylabel("Efficiency [-]")
+axE.set_ylim(0, 1.1)
+axE.grid(axis="y", alpha=0.5)
+axE.legend(loc=1)
+fig3.tight_layout()
+fig3.savefig("Diagrams/efficiencies.png", dpi=300)
 
 # Plot bar charts of thrust at different conditions, as well as mass flow-specific thrust
-fig3, (axF, axS) = plt.subplots(1, 2, figsize=(12, 5))
+fig4, axF = plt.subplots(figsize=(12, 8))
 xc = np.arange(n_cond)
+thrust = [e.thrust / 1e3 for e in engines]
 
-thrust_kN = [e.thrust / 1e3 for e in engines]
+barsF = axF.bar(xc, thrust, color=colors)
+axF.bar_label(barsF, fmt="%.1f", padding=2)
+axF.set_xticks(xc)
+axF.set_xticklabels(labels)
+axF.set_ylabel("Net Thrust [kN]")
+axF.set_ylim(0, 1.12 * max(thrust))
+axF.grid(axis="y", alpha=0.5)
+fig4.tight_layout()
+fig4.savefig("Diagrams/thrust.png", dpi=300)
+
+fig5, axS = plt.subplots(figsize=(12, 8))
 thrust_sp = [e.thrust_sp for e in engines]
 
-for ax, vals, ylabel, fmt in (
-    (axF, thrust_kN, "Net Thrust [kN]", "%.1f"),
-    (axS, thrust_sp, "Specific Thrust [Ns/kg]", "%.0f"),
-):
-    bars = ax.bar(xc, vals, color=colors)
-    ax.bar_label(bars, fmt=fmt, fontsize=8, padding=2)
-    ax.set_xticks(xc)
-    ax.set_xticklabels(labels, fontsize=8)
-    ax.set_ylabel(ylabel)
-    ax.set_ylim(0, 1.12 * max(vals))
-    ax.grid(axis="y", alpha=0.3)
-
-fig3.tight_layout()
-fig3.savefig("Diagrams/thrust.png", dpi=300)
+barsS = axS.bar(xc, thrust_sp, color=colors)
+axS.bar_label(barsS, fmt="%.0f", padding=2)
+axS.set_xticks(xc)
+axS.set_xticklabels(labels)
+axS.set_ylabel("Specific Thrust [Ns/kg]")
+axS.set_ylim(0, 1.12 * max(thrust_sp))
+axS.grid(axis="y", alpha=0.5)
+fig5.tight_layout()
+fig5.savefig("Diagrams/thrust_sp.png", dpi=300)
 
 # plt.show()
