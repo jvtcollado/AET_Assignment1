@@ -203,6 +203,7 @@ print(f"Dry thermal efficiency = {a.eta_th:.3f}")
 print(f"Dry propulsive efficiency = {a.eta_prop:.3f}")
 print(f"Dry total efficiency = {a.eta_tot:.3f}\n\n")
 
+
 b = AeroEngine(0.9, 0.22631e5, 216, 0.36, 110, 'Wet')
 b.inlet()
 b.fan(3,0.85)

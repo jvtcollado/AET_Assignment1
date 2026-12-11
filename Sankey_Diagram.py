@@ -58,7 +58,7 @@ for (M, mode, title) in cases:
               ("#fdd49e", "#e3a33b"),
               ("#a6dba0", "#5aae61"),
               ("#92c5de", "#4393c3")]
-    loss_mechanisms = ['Loss Mechanism 1', 'Loss Mechanism 2', 'Loss Mechanism 3', 'Loss Mechanism 4']
+    loss_mechanisms = ['Incomplete Combustion', 'Heat Losses', 'Heat and Pressure Losses', 'Kinetic Energy of the Jet Stream']
 
     # 2a. Chemical power to heat (COMBUSTION CHAMBER)
     Pin1= 100
