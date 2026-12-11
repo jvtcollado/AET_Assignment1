@@ -1,10 +1,9 @@
 """
-Visually plot the efficiencies of the engine on a Sankey Diagram.
+Sankey_Diagram.py: Visually plot the efficiencies of the engine on a Sankey Diagram.
 """
 
 import matplotlib.pyplot as plt
 from matplotlib.sankey import Sankey
-import numpy as np
 import Aero_Engine as ae
 from pathlib import Path
 
@@ -39,8 +38,6 @@ plot_dir.mkdir(exist_ok=True)
 cases = [(0.9, 'Dry', 'Sankey_Diagram_Dry_M090'), (0.9, 'Wet', 'Sankey_Diagram_Wet_M090'), (2.0, 'Wet', 'Sankey_Diagram_Wet_M200')]
 
 # TODO FIX THE EFFICIENCIES
-# TODO Adjust the text
-# TODO Pick nicer colors
 
 for (M, mode, title) in cases:
     fig, ax = plt.subplots(figsize=(10, 6))

@@ -1,5 +1,5 @@
 """
-Plots the values computed in Aero_Engine.py in a T-s diagram.
+TS_Diagram.py: Plots the values computed in Aero_Engine.py in a T-s diagram.
 """
 
 import matplotlib.pyplot as plt
@@ -57,9 +57,10 @@ def totalTempIsobarReal(s , smax , sref, T0, T0ref, cp):
 # Loop over the three different modes: Dry, Wet, and Wet at M = 2.0.
 cases = [(0.9, 'Dry', 'Dry Mode at M = 0.9'), (0.9, 'Wet', 'Wet Mode at M = 0.9'), (2.0, 'Wet', 'Wet Mode at M = 2.0')]
 
-# TODO Give the use the option to choose between generating three separate figures and a single figure with three subplots
-fig, axs = plt.subplots(3, 1, figsize=(8, 12))
-for ax, (M, mode, title) in zip(axs, cases):
+i=0
+for M, mode, title in cases:
+    
+    fig, ax = plt.subplots(figsize=(12, 8))
     print(mode, M, title)
 
     # 0.1 Initialise the AeroEngine class
@@ -148,9 +149,11 @@ for ax, (M, mode, title) in zip(axs, cases):
     ax.set_ylabel('Temperature, T [K]')
     ax.grid(True)
 
-# Save the TS diagrams
-plot_dir = Path(f'Diagrams')
-plot_dir.mkdir(exist_ok=True)
-fig.tight_layout()
-fig.savefig(plot_dir / 'T_s_diagram.png', dpi=300)
+    # Save the TS diagrams
+    plot_dir = Path(f'Diagrams')
+    plot_dir.mkdir(exist_ok=True)
+    fig.tight_layout()
+    fig.savefig(plot_dir / f'Ts_Diagram_{mode}_{i}.png', dpi=300)
     
+    i+=1
+
