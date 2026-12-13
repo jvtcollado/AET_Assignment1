@@ -40,7 +40,7 @@ cases = [(0.9, 'Dry', 'Sankey_Diagram_Dry_M090'), (0.9, 'Wet', 'Sankey_Diagram_W
 # TODO FIX THE EFFICIENCIES
 
 for (M, mode, title) in cases:
-    fig, ax = plt.subplots(figsize=(10, 6))
+    fig, ax = plt.subplots(figsize=(8, 6))
     ax.axis('off')
     fig.suptitle(f'F100 Sankey Diagram for {mode} mode, at M={M}', fontweight='bold')
 
@@ -58,7 +58,7 @@ for (M, mode, title) in cases:
               ("#fdd49e", "#e3a33b"),
               ("#a6dba0", "#5aae61"),
               ("#92c5de", "#4393c3")]
-    loss_mechanisms = ['Incomplete Combustion', 'Heat Losses', 'Heat and Pressure Losses', 'Kinetic Energy of the Jet Stream']
+    loss_mechanisms = ['Incomplete Combustion', 'Heat Losses', 'Heat Losses', 'Jet Stream Kinetic Energy']
 
     # 2a. Chemical power to heat (COMBUSTION CHAMBER)
     Pin1= 100
