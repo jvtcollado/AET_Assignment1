@@ -42,7 +42,7 @@ cases = [(0.9, 'Dry', 'Sankey_Diagram_Dry_M090'), (0.9, 'Wet', 'Sankey_Diagram_W
 for (M, mode, title) in cases:
     fig, ax = plt.subplots(figsize=(12, 7))
     ax.axis('off')
-    fig.suptitle(f'F100 Sankey Diagram for {mode} mode, at M={M}', fontweight='bold', fontsize=16)
+    fig.suptitle(f'F100 Sankey Diagram for {mode} mode, at M={M}', fontweight='bold', fontsize=20)
 
     # 0. Initialise the AeroEngine class
     a = ae.AeroEngine(M=M, p=0.22631e5, T=216, BPR=0.36, m_corr=110, mode=mode)
@@ -58,7 +58,7 @@ for (M, mode, title) in cases:
               ("#fdd49e", "#e3a33b"),
               ("#a6dba0", "#5aae61"),
               ("#92c5de", "#4393c3")]
-    loss_mechanisms = ['Incomplete Combustion', 'Heat Losses', 'Heat Losses', 'Jet Stream Kinetic Energy']
+    loss_mechanisms = ['Incomplete\nCombustion', 'Heat Losses', 'Heat Losses', 'Jet Stream\nKinetic Energy']
 
     # 2a. Chemical power to heat (COMBUSTION CHAMBER)
     Pin1= 100
@@ -103,7 +103,7 @@ for (M, mode, title) in cases:
     print(f'POUT2: {-Pout2} and PIN3: {Pin3}')
     sankey.add(
         flows = [Pin3, -Ploss3, -Pout3],
-        labels=[None, f'{loss_mechanisms[2]}', 'Propulsive Jet Power'],
+        labels=[None, f'{loss_mechanisms[2]}', 'Propulsive\nJet Power'],
         orientations=[0, 1, 0],
         pathlengths=[0.25, 0.25, 0.4],
         trunklength=1.2,
@@ -135,7 +135,7 @@ for (M, mode, title) in cases:
     diagrams = sankey.finish()
 
     # 3. Re-position and enlarge labels so they are legible and unambiguous
-    label_fs = 13
+    label_fs = 18
     # Lowest point of the whole diagram: main-flow labels go below this
     y_bottom = min(d.patch.get_path().vertices[:, 1].min() for d in diagrams)
     y_label = y_bottom - 0.25
@@ -169,7 +169,7 @@ for (M, mode, title) in cases:
     ax.autoscale_view()
     ax.margins(x=0.02, y=0.08)
     x0, x1 = ax.get_xlim()
-    ax.set_xlim(x0, x1 + 0.4)  # room for the 'Thrust Power' label on the right
+    ax.set_xlim(x0, x1 + 0.7)  # room for the 'Thrust Power' label on the right
     fig.tight_layout()
     fig.savefig(plot_dir / f'{title}.png')
 
