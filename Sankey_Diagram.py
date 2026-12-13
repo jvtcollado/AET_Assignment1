@@ -40,9 +40,9 @@ cases = [(0.9, 'Dry', 'Sankey_Diagram_Dry_M090'), (0.9, 'Wet', 'Sankey_Diagram_W
 # TODO FIX THE EFFICIENCIES
 
 for (M, mode, title) in cases:
-    fig, ax = plt.subplots(figsize=(8, 6))
+    fig, ax = plt.subplots(figsize=(12, 7))
     ax.axis('off')
-    fig.suptitle(f'F100 Sankey Diagram for {mode} mode, at M={M}', fontweight='bold')
+    fig.suptitle(f'F100 Sankey Diagram for {mode} mode, at M={M}', fontweight='bold', fontsize=16)
 
     # 0. Initialise the AeroEngine class
     a = ae.AeroEngine(M=M, p=0.22631e5, T=216, BPR=0.36, m_corr=110, mode=mode)
@@ -87,7 +87,8 @@ for (M, mode, title) in cases:
         labels=[None, f'{loss_mechanisms[1]}', 'Gas Power'],
         orientations=[0, 1, 0],
         pathlengths=[0.25, 0.25, 0.4],
-        trunklength=1.2,
+        trunklength=2.0,  # longer trunk so the large loss visibly leaves the yellow (heat) band
+
         prior=0,
         connect=(2, 0),
         facecolor=colors[1][0], 
@@ -131,7 +132,44 @@ for (M, mode, title) in cases:
         alpha = 0.85  # NB: alpha = some transparency factor
     )
 
-    sankey.finish()
+    diagrams = sankey.finish()
+
+    # 3. Re-position and enlarge labels so they are legible and unambiguous
+    label_fs = 13
+    # Lowest point of the whole diagram: main-flow labels go below this
+    y_bottom = min(d.patch.get_path().vertices[:, 1].min() for d in diagrams)
+    y_label = y_bottom - 0.25
+
+    for i, d in enumerate(diagrams):
+        for j, text in enumerate(d.texts):
+            if not text.get_text():
+                continue
+            text.set_fontsize(label_fs)
+            tip_x, tip_y = d.tips[j]
+            if j == 1:
+                # Loss flow: label directly above the loss arrow tip
+                text.set_position((tip_x, tip_y + 0.05))
+                text.set_ha('center')
+                text.set_va('bottom')
+            elif j == 2 and i == len(diagrams) - 1:
+                # Final useful output: label right of the arrow tip
+                text.set_position((tip_x + 0.1, tip_y))
+                text.set_ha('left')
+                text.set_va('center')
+                text.set_fontweight('bold')
+            else:
+                # Input / intermediate flow: label below the band at the junction,
+                # with a dashed leader line pointing at the junction
+                ax.plot([tip_x, tip_x], [y_bottom, y_label + 0.02],
+                        color='0.4', lw=0.8, ls='--')
+                text.set_position((tip_x, y_label))
+                text.set_ha('center')
+                text.set_va('top')
+
+    ax.autoscale_view()
+    ax.margins(x=0.02, y=0.08)
+    x0, x1 = ax.get_xlim()
+    ax.set_xlim(x0, x1 + 0.4)  # room for the 'Thrust Power' label on the right
     fig.tight_layout()
     fig.savefig(plot_dir / f'{title}.png')
 
