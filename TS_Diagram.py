@@ -47,7 +47,6 @@ def totalTempIsobar(s , smax , sref, T0, T0ref, cp):
 
 # Function: Define the curve of an isobar as a function of entropy (real combustion)
 def totalTempIsobarReal(s , smax , sref, T0, T0ref, cp):
-    delta_s = smax - sref
     return T0 * np.exp((s - smax)/cp)
 
 #----------------------------------------------------------------------------------
@@ -152,7 +151,44 @@ for M, mode, title in cases:
         T7toT8 = totalTempCompExp(s7to8, s8, s6, a.T8, a.T06)
     ax.plot(s7to8, T7toT8, 'g-', linewidth=0.7)
 
-    # 4. Fix the figure(s)
+    # 4. Plot Station Numbers
+    stations = {
+        '0': (s0, a.T0),
+        '2': (s2, a.T02),
+        '21': (s21, a.T021),
+        '3': (s3, a.T03),
+        '4': (s4_real, a.T04),
+        '45': (s45, a.T045),
+        '5': (s5, a.T05),
+        '6': (s6, a.T06),
+        '7': (s7_real, a.T07),
+        '8': (s8, a.T8)
+    }
+
+    # Label placement per station: (x offset [pt], y offset [pt], horizontal alignment, vertical alignment).
+    label_pos = {
+        '0':  ( 4, -1, 'left',  'top'),     # below-right, away from station 2
+        '2':  (-4,  1, 'right', 'bottom'),  # upper-left, away from station 0
+        '21': ( 5, -1, 'left',  'top'),     # below-right of the compression line, away from station 2
+        '3':  (-5,  2, 'right', 'bottom'),  # upper-left, clear of the combustion isobars
+        '4':  ( 5,  0, 'left',  'center'),
+        '45': (-5,  0, 'right', 'center'),  # left, clear of the afterburner isobar
+        '5':  ( 4, -2, 'left',  'top'),    # below-right, clear of the afterburner isobar
+        '6':  (-5,  0, 'right', 'center'),  # left, clear of the mixer line and isobar
+        '7':  ( 5,  0, 'left',  'center'),
+        '8':  ( 5,  0, 'left',  'center'),
+    }
+
+    for label, (s, T) in stations.items():
+        if mode == 'Dry' and label == '7':
+            continue
+        dx, dy, ha, va = label_pos[label]
+        ax.plot(s, T, 'o', color='k', markersize=2, zorder=3)
+        ax.annotate(label, xy=(s, T), xytext=(dx, dy), textcoords='offset points',
+                    ha=ha, va=va, fontsize=9)
+    ax.margins(x=0.08, y=0.06)  # Leave room for the labels near the plot edges
+
+    # 5. Fix the figure(s)
     ax.set_title(title)
     ax.set_xlabel(f'Entropy, s - $s_0$ [J/(kgK)]')
     ax.set_ylabel('Temperature, T [K]')
