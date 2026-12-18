@@ -42,7 +42,7 @@ cases = [(0.9, 'Dry', 'Sankey_Diagram_Dry_M090'), (0.9, 'Wet', 'Sankey_Diagram_W
 for (M, mode, title) in cases:
     fig, ax = plt.subplots(figsize=(12, 7))
     ax.axis('off')
-    fig.suptitle(f'F100 Sankey Diagram for {mode} mode, at M={M}', fontweight='bold', fontsize=20)
+    fig.suptitle(f'F100 Sankey Diagram for {mode} mode, at M={M}', fontweight='bold', fontsize=30)
 
     # 0. Initialise the AeroEngine class
     a = ae.AeroEngine(M=M, p=0.22631e5, T=216, BPR=0.36, m_corr=110, mode=mode)
@@ -58,7 +58,7 @@ for (M, mode, title) in cases:
               ("#fdd49e", "#e3a33b"),
               ("#a6dba0", "#5aae61"),
               ("#92c5de", "#4393c3")]
-    loss_mechanisms = ['Incomplete\nCombustion', 'Heat Losses', 'Heat Losses', 'Jet Stream\nKinetic Energy']
+    loss_mechanisms = ['Incomplete\nCombustion', 'Heat\nLosses', 'Heat\nLosses', 'Jet Stream\nKinetic\nEnergy']
 
     # 2a. Chemical power to heat (COMBUSTION CHAMBER)
     Pin1= 100
@@ -67,7 +67,7 @@ for (M, mode, title) in cases:
 
     sankey.add(
         flows = [Pin1, -Ploss1, -Pout1],
-        labels=['Chemical Power', f'{loss_mechanisms[0]}', 'Heat'],
+        labels=['Chemical\nPower', f'{loss_mechanisms[0]}', 'Heat'],
         orientations=[0, 1, 0],
         pathlengths=[0.25, 0.25, 0.4],
         trunklength=1.2,
@@ -84,7 +84,7 @@ for (M, mode, title) in cases:
 
     sankey.add(
         flows = [Pin2, -Ploss2, -Pout2],
-        labels=[None, f'{loss_mechanisms[1]}', 'Gas Power'],
+        labels=[None, f'{loss_mechanisms[1]}', 'Gas\nPower'],
         orientations=[0, 1, 0],
         pathlengths=[0.25, 0.25, 0.4],
         trunklength=2.0,  # longer trunk so the large loss visibly leaves the yellow (heat) band
@@ -135,10 +135,14 @@ for (M, mode, title) in cases:
     diagrams = sankey.finish()
 
     # 3. Re-position and enlarge labels so they are legible and unambiguous
-    label_fs = 18
+    label_fs = 28
     # Lowest point of the whole diagram: main-flow labels go below this
     y_bottom = min(d.patch.get_path().vertices[:, 1].min() for d in diagrams)
     y_label = y_bottom - 0.25
+    # Per bottom label (Chemical Power, Heat, Gas Power, Propulsive Jet Power):
+    # (extra vertical drop, horizontal alignment) so the large labels don't overlap
+    bottom_layout = [(0.0, 'center'), (0.45, 'center'), (0.0, 'right'), (0.0, 'left')]
+    n_bottom = 0
 
     for i, d in enumerate(diagrams):
         for j, text in enumerate(d.texts):
@@ -160,16 +164,20 @@ for (M, mode, title) in cases:
             else:
                 # Input / intermediate flow: label below the band at the junction,
                 # with a dashed leader line pointing at the junction
-                ax.plot([tip_x, tip_x], [y_bottom, y_label + 0.02],
+                drop, ha = bottom_layout[n_bottom]
+                n_bottom += 1
+                y_here = y_label - drop
+                ax.plot([tip_x, tip_x], [y_bottom, y_here + 0.02],
                         color='0.4', lw=0.8, ls='--')
-                text.set_position((tip_x, y_label))
-                text.set_ha('center')
+                dx = {'center': 0.0, 'right': 0.05, 'left': -0.05}[ha]
+                text.set_position((tip_x + dx, y_here))
+                text.set_ha(ha)
                 text.set_va('top')
 
     ax.autoscale_view()
-    ax.margins(x=0.02, y=0.08)
+    ax.margins(x=0.02, y=0.15)
     x0, x1 = ax.get_xlim()
-    ax.set_xlim(x0, x1 + 0.7)  # room for the 'Thrust Power' label on the right
+    ax.set_xlim(x0, x1 + 1.1)  # room for the 'Thrust Power' label on the right
     fig.tight_layout()
     fig.savefig(plot_dir / f'{title}.png')
 
