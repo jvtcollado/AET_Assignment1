@@ -56,7 +56,7 @@ class AeroEngine:
         # Mass flow rates
         self.mb = self.BPR*self.m/(1+self.BPR)
         self.mc = self.m-self.mb
-        # Work done on fan
+        # Work done by fan
         self.Wfan = self.m*self.cp_a*(self.T021-self.T02)
 
     # Compute HPC
@@ -65,7 +65,7 @@ class AeroEngine:
         self.p03 = self.p021*PR
         # Total temperature increase
         self.T03 = self.T021*(1+1/eta_is*((self.p03/self.p021)**((self.k_a-1)/self.k_a)-1))
-        # Work done on HPC
+        # Work done by HPC
         self.WHPC = self.mc*self.cp_a*(self.T03-self.T021)
 
     # Compute combustion chamber
@@ -160,10 +160,10 @@ class AeroEngine:
         self.Pthrust = self.thrust*self.v0
         self.Pprop = 0.5*(self.m7*self.v8eff**2-self.m*self.v0**2)
         self.Qfuel = (self.mf+self.mfab)*self.LHV
-        self.Qin = (self.mf*self.eta_comb_CC+self.mfab*self.eta_comb_AB)*self.LHV
+        self.Qrel = (self.mf*self.eta_comb_CC+self.mfab*self.eta_comb_AB)*self.LHV
 
-        self.eta_comb_eff = self.Qin/self.Qfuel
-        self.eta_thdy = self.Pgg/self.Qin
+        self.eta_comb_eff = self.Qrel/self.Qfuel
+        self.eta_thdy = self.Pgg/self.Qrel
         self.eta_jet = self.Pprop/self.Pgg
         self.eta_th = self.Pprop/self.Qfuel
         self.eta_prop = self.Pthrust/self.Pprop
@@ -187,6 +187,8 @@ if __name__ == '__main__':
     a.AB(0.97)
     a.nozzle(0.98)
     a.efficiencies()
+    print(a.Pprop)
+    print(a.Pgg)
     print(f"Dry Thrust = {a.thrust:.2f}N")
     print(f"\nDry thermodynamic efficiency = {a.eta_thdy:.3f}")
     print(f"Dry effective combustion efficiency = {a.eta_comb_eff:.3f}")
@@ -206,6 +208,8 @@ if __name__ == '__main__':
     b.AB(0.94,2200,0.97,43e6)
     b.nozzle(0.96)
     b.efficiencies()
+    print(b.Pprop)
+    print(b.Pgg)
     print(f"Wet Thrust = {b.thrust:.2f}N")
     print(f"\nWet thermodynamic efficiency = {b.eta_thdy:.3f}")
     print(f"Wet effective combustion efficiency = {b.eta_comb_eff:.3f}")
@@ -225,6 +229,8 @@ if __name__ == '__main__':
     c.AB(0.94,2200,0.97,43e6)
     c.nozzle(0.96)
     c.efficiencies()
+    print(c.Pprop)
+    print(c.Pgg)
     print(f"Mach 2 wet Thrust = {c.thrust:.2f}N")
     print(f"\nMach 2 wet thermodynamic efficiency = {c.eta_thdy:.3f}")
     print(f"Mach 2 wet effective combustion efficiency = {c.eta_comb_eff:.3f}")

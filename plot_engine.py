@@ -31,7 +31,7 @@ BPR = 0.36
 m_corr = 110
 
 fan_PR = 3
-hpc_PR = 32 / 3
+hpc_PR = 32/3
 comp_eta = 0.85
 
 TIT = 1700
@@ -64,7 +64,7 @@ stations = [
 ]
 
 efficiencies = [
-    ("Combustion", "eta_comb_eff"),
+    (f"Effective\nCombustion", "eta_comb_eff"),
     ("Thermodynamic", "eta_thdy"),
     ("Jet", "eta_jet"),
     ("Thermal", "eta_th"),
@@ -144,7 +144,7 @@ for i, (e, lab, col) in enumerate(zip(engines, labels, colors)):
     vals = [getattr(e, attr) for _, attr in efficiencies]
     bars = axE.bar(xe + (i - (n_cond - 1) / 2) * width, vals, width,
                   color=col, label=lab)
-    axE.bar_label(bars, fmt="%.3f", fontsize=10, padding=2)
+    axE.bar_label(bars, fmt="%.2f", fontsize=10, padding=2)
 
 axE.set_xticks(xe)
 axE.set_xticklabels([n for n, _ in efficiencies])
@@ -182,5 +182,3 @@ axS.set_ylim(0, 1.12 * max(thrust_sp))
 axS.grid(axis="y", alpha=0.5)
 fig5.tight_layout()
 fig5.savefig("Diagrams/thrust_sp.png", dpi=300)
-
-# plt.show()
